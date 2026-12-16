@@ -1,8 +1,8 @@
 const { expect } = require("chai");
 const { ethers } = require("hardhat");
 
-describe("DoS attack on VulnerableBank", function () {
-  it("blocks distributeBonus for everyone once the attacker is a depositor", async function () {
+describe("[FIXED] DoS attack on VulnerableBank", function () {
+  it("lets every other depositor still claim their bonus despite a hostile depositor", async function () {
     const [owner, alice, bob] = await ethers.getSigners();
 
     const Bank = await ethers.getContractFactory("VulnerableBank");
@@ -13,24 +13,24 @@ describe("DoS attack on VulnerableBank", function () {
     await bank.connect(alice).deposit({ value: ethers.parseEther("1") });
     await bank.connect(bob).deposit({ value: ethers.parseEther("1") });
 
-    // distributeBonus works fine before the attacker joins
-    await expect(
-      bank.connect(owner).distributeBonus({ value: ethers.parseEther("0.2") })
-    ).to.not.be.reverted;
-    console.log("Bonus distribution succeeded before the attack");
-
     const Attacker = await ethers.getContractFactory("DosAttacker");
     const dos = await Attacker.deploy(bankAddress);
     await dos.waitForDeployment();
-
-    // Attacker joins as a depositor, but its contract has no receive()/fallback(),
-    // so any ETH sent to it will always fail
     await dos.joinAsDepositor({ value: ethers.parseEther("1") });
 
-    // Now distributeBonus reverts because the attacker can never be paid
-    await expect(
-      bank.connect(owner).distributeBonus({ value: ethers.parseEther("0.3") })
-    ).to.be.reverted;
-    console.log("Bonus distribution now reverts for every depositor, permanently");
+    // Owner starts the distribution (no external calls here)
+    await bank.connect(owner).distributeBonus({ value: ethers.parseEther("0.3") });
+
+    // Process all depositors in batches (still no external calls)
+    await bank.processBonusDistribution(100);
+
+    // Alice and Bob can claim even though the attacker is one of the depositors
+    await expect(bank.connect(alice).claimBonus()).to.not.be.reverted;
+    await expect(bank.connect(bob).claimBonus()).to.not.be.reverted;
+
+    console.log("Alice and Bob successfully claimed their bonus despite the hostile depositor");
+
+    // The attacker's own claim may fail (no receive()), but that only
+    // affects the attacker - not anyone else
   });
 });
