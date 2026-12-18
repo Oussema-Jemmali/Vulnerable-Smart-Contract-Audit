@@ -1,147 +1,165 @@
-# VulnerableBank — Smart Contract Security Project
+# VulnerableBank — Smart Contract Security Assessment
 
-This project demonstrates 8 classic smart contract vulnerabilities, exploits
-each one with a dedicated attack, audits the contract with Slither, then
-fixes every vulnerability and re-runs the same attacks to prove the fixes
-work.
+![Solidity](https://img.shields.io/badge/Solidity-Smart%20Contracts-blue)
+![Hardhat](https://img.shields.io/badge/Framework-Hardhat-yellow)
+![Security](https://img.shields.io/badge/Focus-Smart%20Contract%20Security-red)
+![Analysis](https://img.shields.io/badge/Static%20Analysis-Slither-purple)
 
-The project has two branches:
+## Project Overview
 
-- **`master`** — the vulnerable version of `VulnerableBank.sol`, with attack
-  contracts and tests that successfully exploit it.
-- **`secure-version`** — the fixed version of `VulnerableBank.sol`
-  (OpenZeppelin `ReentrancyGuard`, access control, checked arithmetic, pull-
-  payment patterns, etc.), with the same attacks re-run to show they now
-  fail or are blocked.
+VulnerableBank is an educational smart contract security project designed to demonstrate common vulnerabilities in Solidity-based applications and explore how to identify, exploit, and mitigate them.
+
+The project follows a practical security assessment methodology:
+
+1. Develop a vulnerable banking smart contract.
+2. Identify and analyze security weaknesses.
+3. Implement attack scenarios to demonstrate their impact.
+4. Develop a secured version of the contract.
+5. Execute regression tests to verify the implemented protections.
+6. Perform static analysis using Slither.
+
+## Repository Structure
+
+This project uses two main branches:
+
+| Branch | Description |
+|---|---|
+| `master` | Original vulnerable smart contract and attack demonstrations. |
+| `secure-version` | Improved contract with security fixes and regression tests. |
+
+## Vulnerabilities and Mitigations
+
+The project covers eight smart contract security issues:
+
+| # | Vulnerability | Mitigation |
+|---|---|---|
+| 1 | Reentrancy | Checks-Effects-Interactions pattern and `ReentrancyGuard`. |
+| 2 | Missing Access Control | Restrict sensitive operations to authorized users. |
+| 3 | `tx.origin` Authentication | Use `msg.sender` and ownership-based access control. |
+| 4 | Denial of Service (Unbounded Loop) | Replace unbounded processing with batched and pull-based operations. |
+| 5 | Gas Griefing / Unchecked Call | Check low-level call return values. |
+| 6 | Integer Overflow | Use Solidity checked arithmetic and validate payments. |
+| 7 | Weak Randomness | Disable insecure lottery logic pending a secure randomness solution such as Chainlink VRF. |
+| 8 | Strict Balance Equality | Use liability-based accounting instead of strict balance equality. |
+
+## Technologies
+
+- Solidity
+- Hardhat
+- JavaScript
+- Node.js
+- OpenZeppelin Contracts
+- Slither
+- Python
 
 ## Prerequisites
 
-- **Node.js** (the project currently runs on Node 20.18.1; Hardhat will warn
-  that v22+ is recommended, but v20 works)
-- **npm**
-- **Python 3.12** with a virtual environment for Slither (see below)
-- **Git**
+Install the following tools before running the project:
 
-## 1. Clone the repository
+- Node.js and npm
+- Python 3
+- Git
+- Slither (for static analysis)
 
-```powershell
-git clone <repo-url>
+## Installation
+
+Clone the repository:
+
+```bash
+git clone https://github.com/Oussema-Jemmali/Vulnerable-Smart-Contract-Audit.git
 cd vuln-bank
+npm install
 ```
 
-## 2. Test the vulnerable contract (`master` branch)
+Compile the smart contracts:
 
-```powershell
-git checkout master
-npm install
+```bash
 npx hardhat compile
+```
+
+## Testing
+
+### 1. Vulnerable Version
+
+Switch to the vulnerable branch:
+
+```bash
+git switch master
+```
+
+Run the tests:
+
+```bash
 npx hardhat test
 ```
 
-Expected result: **8 passing** — every attack test successfully exploits the
-vulnerable contract (drains funds, steals ownership, overflows, etc.).
+These tests demonstrate the attack scenarios against the original vulnerable contract.
 
-## 3. Run the Slither audit on the vulnerable contract
+### 2. Secured Version
 
-Slither runs in a Python virtual environment. If the venv doesn't exist yet,
-create it once:
+Switch to the secured branch:
+
+```bash
+git switch secure-version
+```
+
+Run the tests:
+
+```bash
+npx hardhat test
+```
+
+These tests verify that the identified vulnerabilities have been addressed and that the expected security protections are enforced.
+
+## Static Security Analysis with Slither
+
+Install Slither:
+
+```bash
+python -m venv .venv-slither
+```
+
+Activate the virtual environment on Windows PowerShell:
 
 ```powershell
-python -m venv .venv-slither
 .\.venv-slither\Scripts\Activate.ps1
+```
+
+Install the analyzer:
+
+```bash
 pip install slither-analyzer
 ```
 
-If the venv already exists (e.g. you pulled it or recreated it), just
-activate it:
+Run the analysis:
 
-```powershell
-.\.venv-slither\Scripts\Activate.ps1
-```
-
-Then run the audit:
-
-```powershell
+```bash
 slither .
 ```
 
-To save the results to a file:
+Export the results:
 
-```powershell
-slither . --json audit-vulnerable.json
+```bash
+slither . --json audit-results.json
 ```
 
-The existing `audit-vulnerable.json` in this branch is the audit output
-referenced in the project report.
+Run the analysis separately on each branch to compare the findings.
 
-Deactivate the venv when done (optional):
+## Security Assessment Methodology
 
-```powershell
-deactivate
-```
+The assessment follows these stages:
 
-## 4. Switch to the secure branch and test the fixed contract
+- **Identification:** Review the smart contract source code to identify potential weaknesses.
+- **Exploitation:** Develop test scenarios to demonstrate the vulnerabilities.
+- **Remediation:** Implement security controls and improve the contract logic.
+- **Validation:** Execute regression tests against the secured implementation.
+- **Static Analysis:** Use Slither to identify additional security concerns.
 
-```powershell
-git checkout secure-version
-npm install
-npx hardhat compile
-npx hardhat test
-```
+## Project Team
 
-Expected result: **8 passing** — the same attacks now fail or are blocked
-(reentrancy reverts, access control rejects unauthorized callers, overflow
-reverts, the lottery is disabled, etc.).
+- **Oussema Jemmali**
+- **Fatma Mzoughi**
 
-## 5. Run the Slither audit on the secure contract
+## Disclaimer
 
-Same venv as before — just activate it again if you opened a new terminal:
-
-```powershell
-.\.venv-slither\Scripts\Activate.ps1
-slither .
-```
-
-Save the results:
-
-```powershell
-slither . --json audit-secure.json
-```
-
-The existing `audit-secure.json` in this branch is the audit output
-referenced in the project report.
-
-## Project structure
-
-```
-contracts/
-  VulnerableBank.sol        - the bank contract (vulnerable or fixed,
-                               depending on branch)
-  ReentrancyAttacker.sol    - exploits Vulnerability 1 (reentrancy)
-  TxOriginAttacker.sol      - exploits Vulnerability 3 (tx.origin auth)
-  DosAttacker.sol           - exploits Vulnerability 4 (DoS via loop)
-  ExpensiveReceiver.sol     - victim contract for Vulnerability 5
-                               (gas griefing)
-  LotteryAttacker.sol       - exploits Vulnerability 7 (weak randomness)
-  ForceFeedAttacker.sol     - exploits Vulnerability 8 (force-fed ETH)
-
-test/
-  *.test.js                 - one test file per vulnerability, matching
-                               the branch's contract behavior
-
-audit-vulnerable.json       - Slither output (master branch only)
-audit-secure.json           - Slither output (secure-version branch only)
-```
-
-## Summary of vulnerabilities
-
-| # | Vulnerability | Fix |
-|---|---|---|
-| 1 | Reentrancy in `withdraw` | Checks-Effects-Interactions + `nonReentrant` |
-| 2 | Missing access control on `emergencyWithdrawAll` | Function removed |
-| 3 | `tx.origin` used for authentication | `onlyOwner` modifier (`msg.sender`) |
-| 4 | DoS via unbounded loop in `distributeBonus` | Batched, pull-based bonus claims |
-| 5 | Gas griefing / unchecked return value in `relayPayout` | Checked `call` return value |
-| 6 | Integer overflow in `buyTickets` | Removed `unchecked`, exact payment check |
-| 7 | Weak randomness in `playLottery` | Disabled pending a VRF-based solution |
-| 8 | Strict balance equality in `closeBank` | Liabilities-based accounting |
+This project is developed for educational and security research purposes. The vulnerable smart contract is intentionally insecure and must never be deployed in a production environment or used to manage real funds.
